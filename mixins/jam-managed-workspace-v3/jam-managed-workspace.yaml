@@ -1,0 +1,80 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+version: "1.0.15"
+displayName: Jam managed workspace workflow
+description: Installs the native Codex workspace skill and bounded local-platform bridge helper, with optional proxy-managed GitHub access.
+sourceUrl: https://github.com/thenvoi/jam-sandbox-kits
+requires: ["codex"]
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - "app.band.ai:443"
+          - "auth.band.ai:443"
+          - "api.openai.com:443"
+          - "chatgpt.com:443"
+          - "*.chatgpt.com:443"
+          - "*.openai.com:443"
+          - "*.oaistatic.com:443"
+          - "*.oaiusercontent.com:443"
+          - "github.com:443"
+          - "api.github.com:443"
+          - "raw.githubusercontent.com:443"
+          - "codeload.github.com:443"
+          - "objects.githubusercontent.com:443"
+          - "ghcr.io:443"
+          - "registry.npmjs.org:443"
+          - "pypi.org:443"
+          - "files.pythonhosted.org:443"
+          - "crates.io:443"
+          - "index.crates.io:443"
+          - "static.crates.io:443"
+          - "hex.pm:443"
+          - "repo.hex.pm:443"
+          - "repo.maven.apache.org:443"
+          - "proxy.golang.org:443"
+          - "sum.golang.org:443"
+          - "pub.dev:443"
+          - "rubygems.org:443"
+          - "nuget.org:443"
+          - "packagist.org:443"
+          - "docker.io:443"
+          - "registry-1.docker.io:443"
+          - "production.cloudflare.docker.com:443"
+          - "registry.k8s.io:443"
+          - "quay.io:443"
+  - type: com.docker.sandbox/credential@1
+    optional: true
+    description: GitHub token for authenticated Git and gh operations
+    config:
+      service: github
+      phase: runtime
+      apiKey:
+        name: GITHUB_TOKEN
+        proxyManaged: true
+        inject:
+          - domain: api.github.com
+            header: Authorization
+            format: "Bearer %s"
+          - domain: raw.githubusercontent.com
+            header: Authorization
+            format: "Bearer %s"
+          - domain: github.com
+            header: Authorization
+            format: "Basic %s"
+            username: x-access-token
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - user: agent
+          description: Install the reviewed workspace skill and inert bridge helper
+          command: |
+            set -e
+            src=/opt/jam-managed-workspace
+            mkdir -p "$HOME/.agents/skills/jam-managed-workspace/agents" "$HOME/.local/bin"
+            cp "$src/.agents/skills/jam-managed-workspace/SKILL.md" "$HOME/.agents/skills/jam-managed-workspace/SKILL.md"
+            cp "$src/.agents/skills/jam-managed-workspace/agents/openai.yaml" "$HOME/.agents/skills/jam-managed-workspace/agents/openai.yaml"
+            cp "$src/.local/bin/jam-local-platform-bridge" "$HOME/.local/bin/jam-local-platform-bridge"
+            chmod 0755 "$HOME/.local/bin/jam-local-platform-bridge"
